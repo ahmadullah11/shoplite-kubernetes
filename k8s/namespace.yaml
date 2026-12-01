@@ -1,0 +1,10 @@
+# The namespace is the boundary for names, RBAC, quotas and (later) NetworkPolicies.
+# Everything ShopLite owns lives here; nothing is created in "default".
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shoplite
+  labels:
+    app.kubernetes.io/name: shoplite
+    app.kubernetes.io/part-of: shoplite
+    app.kubernetes.io/managed-by: kubectl

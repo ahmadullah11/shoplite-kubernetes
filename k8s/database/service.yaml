@@ -1,0 +1,46 @@
+# Two Services are used for the database:
+#
+# 1. postgres-headless has clusterIP: None. A StatefulSet needs a headless
+#    Service for stable per-Pod DNS identity (postgres-0.postgres-headless...).
+#    It is not used by the application backends.
+#
+# 2. postgres is a normal ClusterIP Service. This is what the backends resolve
+#    with the short name "postgres". It is reachable only inside the cluster;
+#    it is deliberately NOT a NodePort or LoadBalancer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-headless
+  namespace: shoplite
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: shoplite
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/instance: shoplite
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: shoplite
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: shoplite
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/instance: shoplite
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres

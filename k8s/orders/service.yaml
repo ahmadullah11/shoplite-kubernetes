@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders
+  namespace: shoplite
+  labels:
+    app.kubernetes.io/name: orders
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: shoplite
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: orders
+    app.kubernetes.io/instance: shoplite
+  ports:
+    - name: http
+      port: 8082
+      targetPort: http

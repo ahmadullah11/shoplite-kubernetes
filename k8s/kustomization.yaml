@@ -1,0 +1,25 @@
+# Apply everything with:
+#   kubectl apply -k k8s/
+#
+# The database Secret is generated locally by scripts/k8s-secret.sh and is
+# gitignored. Run that script once before the first apply; otherwise this
+# kustomization cannot find database/secret.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shoplite
+resources:
+  - namespace.yaml
+  - database/configmap.yaml
+  - database/secret.yaml
+  - database/pvc.yaml
+  - database/service.yaml
+  - database/statefulset.yaml
+  - catalog/deployment.yaml
+  - catalog/service.yaml
+  - inventory/deployment.yaml
+  - inventory/service.yaml
+  - orders/deployment.yaml
+  - orders/service.yaml
+  - frontend/configmap.yaml
+  - frontend/deployment.yaml
+  - frontend/service.yaml

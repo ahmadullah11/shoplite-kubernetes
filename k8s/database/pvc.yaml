@@ -1,0 +1,25 @@
+# A PersistentVolumeClaim asks the cluster for durable storage. The PVC is the
+# object that survives Pod deletion; the Pod only mounts it.
+#
+# We use an explicit PVC instead of StatefulSet volumeClaimTemplates so that
+# deleting/recreating the StatefulSet does not delete the claim. The trade-off:
+# this only supports one replica (ReadWriteOnce cannot be mounted by two nodes).
+#
+# WARNING: the minikube "standard" StorageClass has reclaimPolicy: Delete.
+# Deleting this PVC deletes the underlying data.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data
+  namespace: shoplite
+  labels:
+    app.kubernetes.io/name: postgres
+    app.kubernetes.io/component: database
+    app.kubernetes.io/part-of: shoplite
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 1Gi

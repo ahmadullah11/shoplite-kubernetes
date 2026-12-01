@@ -20,7 +20,22 @@ catalog:3000 · inventory:8081 · order:8082
 postgres:5432 → volume pgdata
 ```
 
-Region assumed: **ap-south-1**. Instance: **t3.small** (2 vCPU / 2 GB), 20 GB gp3.
+Region: **ap-southeast-2** (Sydney). Instance: existing **`TriOps`**
+(`i-00e58fd094a298922`, c7i-flex.large, 2 vCPU / 4 GB, 20 GB gp3).
+
+> **Why Sydney and not Mumbai.** The account is a member of an AWS Organization
+> whose Service Control Policy denies EC2/ECR/S3 in most regions, but permits
+> `ap-southeast-2`. Mumbai (`ap-south-1`) returns `UnauthorizedOperation ... with
+> an explicit deny in a service control policy`. Every command below therefore
+> passes `--region ap-southeast-2` explicitly.
+>
+> **Access.** The `TriOps_key.pem` private key is not on this workstation. The
+> instance is reached with EC2 Instance Connect instead:
+> `aws ec2-instance-connect send-ssh-public-key` (key valid 60 s), after which the
+> permanent key `~/.ssh/shoplite-key` is installed in `~ubuntu/.ssh/authorized_keys`.
+>
+> **ECR pull rights.** The instance profile `ec2.amazonaws.com` already carries
+> `AmazonEC2ContainerRegistryReadOnly`, so no access key is stored on the server.
 
 ---
 
@@ -40,7 +55,7 @@ step below needs it.
 ## 1. Push the images to ECR (once, from your laptop)
 
 ```powershell
-$REGION  = "ap-south-1"
+$REGION  = "ap-southeast-2"
 $ACCOUNT = (aws sts get-caller-identity --query Account --output text)
 $REG     = "$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
 
@@ -227,7 +242,7 @@ Two files, not one, because a single shared `--env-file` hands
 ## 5. Pull and run the containers
 
 ```bash
-REGION=ap-south-1
+REGION=ap-southeast-2
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 REG="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
 

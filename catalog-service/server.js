@@ -16,6 +16,14 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD,
 });
 
+// Idle clients emit 'error' when PostgreSQL closes the connection (for example
+// during a restart or failover). Without a listener Node treats it as an
+// unhandled event and exits the process, so log it and let the pool discard the
+// dead client instead.
+pool.on('error', (error) => {
+  console.error('Unexpected PostgreSQL pool error:', error.message);
+});
+
 // Health check
 app.get('/health', async (req, res) => {
   try {

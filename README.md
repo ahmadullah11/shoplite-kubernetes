@@ -15,6 +15,8 @@ minimal; the real work in this project is the Docker / AWS / CI side.
 (unknown product → `400`), asks inventory to reserve stock (not enough → `409`),
 then saves the order with `total = price × quantity` and returns `201`.
 
+![ShopLite storefront deployed on Kubernetes](docs/screenshots/shoplite-ui.png)
+
 ## Configuration
 
 Every value comes from the environment; see [`.env.example`](.env.example).

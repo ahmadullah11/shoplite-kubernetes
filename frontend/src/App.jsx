@@ -124,36 +124,150 @@ function ThemeToggle({ theme, onChange }) {
   );
 }
 
+const STACK = ['React', 'Node.js', 'Go', 'Spring Boot', 'PostgreSQL', 'Docker', 'Kubernetes'];
+
 function Hero({ productCount, unitsInStock, orderCount }) {
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <p className="eyebrow">Microservices demo &middot; Docker &middot; CI/CD</p>
+        <p className="eyebrow">
+          <span className="live-dot" aria-hidden="true" />
+          Running on Kubernetes &middot; Minikube
+        </p>
         <h2 id="hero-title">
-          Everyday gear,
+          A small shop,
           <br />
-          <span className="grad-text">served by four services.</span>
+          <span className="grad-text">a real microservices stack.</span>
         </h2>
         <p className="hero-sub">
-          Catalog prices, inventory checks and order totals all come from separate containers behind one
-          Nginx entry point.
+          Four services behind a single Nginx entry point. Prices, stock checks and order totals are
+          computed by separate containers, then persisted in PostgreSQL.
         </p>
+
+        <div className="hero-actions">
+          <a className="btn primary" href="#products-heading">
+            Browse the catalog
+          </a>
+          <a className="btn ghost" href="#architecture">
+            How it is deployed
+          </a>
+        </div>
+
+        <ul className="stack-chips" aria-label="Technology stack">
+          {STACK.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
       </div>
 
       <dl className="hero-stats">
         <div>
           <dt>Products</dt>
           <dd>{productCount}</dd>
+          <span className="stat-note">live from catalog</span>
         </div>
         <div>
-          <dt>In stock</dt>
+          <dt>Units in stock</dt>
           <dd>{unitsInStock}</dd>
+          <span className="stat-note">tracked by inventory</span>
         </div>
         <div>
-          <dt>Orders</dt>
+          <dt>Orders placed</dt>
           <dd>{orderCount}</dd>
+          <span className="stat-note">stored in PostgreSQL</span>
         </div>
       </dl>
+    </section>
+  );
+}
+
+const FLOW = [
+  {
+    title: 'Browser',
+    meta: 'NodePort 30080',
+    note: 'The only public entry point into the cluster.',
+  },
+  {
+    title: 'Nginx · frontend',
+    meta: 'pod :80',
+    note: 'Serves the React build and proxies /api/* to internal Services.',
+  },
+  {
+    title: 'Orders service',
+    meta: 'Spring Boot :8082',
+    note: 'Validates the order, then calls catalog and inventory.',
+  },
+  {
+    title: 'Catalog · Inventory',
+    meta: 'Node :3000 · Go :8081',
+    note: 'Resolve the price and reserve stock for every line.',
+  },
+  {
+    title: 'PostgreSQL',
+    meta: 'StatefulSet :5432',
+    note: 'Writes the order to a PersistentVolumeClaim that outlives the pod.',
+  },
+];
+
+const PLATFORM = [
+  ['Namespace', 'shoplite'],
+  ['Workloads', '4 Deployments + 1 StatefulSet'],
+  ['Exposure', 'NodePort 30080 → frontend'],
+  ['Storage', 'postgres-data PVC'],
+  ['Health', 'readiness & liveness probes'],
+  ['Manifests', 'kubectl apply -k k8s/'],
+];
+
+function Architecture({ servicesReady }) {
+  return (
+    <section id="architecture" className="panel architecture" aria-labelledby="architecture-heading">
+      <div className="section-head">
+        <div>
+          <p className="kicker">Deployment</p>
+          <h2 id="architecture-heading">How a checkout travels</h2>
+        </div>
+        <code className="endpoint">k8s/shoplite</code>
+      </div>
+
+      <div className="architecture-grid">
+        <ol className="flow">
+          {FLOW.map((step, index) => (
+            <li key={step.title}>
+              <span className="flow-index" aria-hidden="true">
+                {index + 1}
+              </span>
+              <div className="flow-body">
+                <div className="flow-title">
+                  <strong>{step.title}</strong>
+                  <code>{step.meta}</code>
+                </div>
+                <small>{step.note}</small>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="platform">
+          <div className="platform-head">
+            <h3>Platform facts</h3>
+            <span className={`badge ${servicesReady ? 'ok' : 'unknown'}`}>
+              {servicesReady ? 'services online' : 'checking services'}
+            </span>
+          </div>
+          <dl>
+            {PLATFORM.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="muted small platform-note">
+            The frontend is the only way in, and the only way to the backends. Everything else stays on
+            ClusterIP Services inside the namespace.
+          </p>
+        </div>
+      </div>
     </section>
   );
 }
@@ -688,6 +802,7 @@ export default function App() {
     (sum, product) => (Number.isFinite(product.stock) ? sum + product.stock : sum),
     0,
   );
+  const ordersTotal = orders.reduce((sum, order) => sum + Number(order.total ?? 0), 0);
 
   const checkout = async () => {
     if (cart.length === 0 || submitting) return;
@@ -778,8 +893,11 @@ export default function App() {
         <div className="layout">
           <section aria-labelledby="products-heading" className="panel products">
             <div className="section-head">
-              <h2 id="products-heading">Products</h2>
-              <span className="muted small">GET /products</span>
+              <div>
+                <p className="kicker">Catalog</p>
+                <h2 id="products-heading">Products</h2>
+              </div>
+              <code className="endpoint">GET /api/catalog/products</code>
             </div>
 
             <Toolbar
@@ -850,10 +968,19 @@ export default function App() {
           />
         </div>
 
+        <Architecture servicesReady={ordersError === '' && catalogState !== 'error'} />
+
         <section aria-labelledby="orders-heading" className="panel orders">
           <div className="section-head">
-            <h2 id="orders-heading">Recent orders</h2>
-            <span className="muted small">GET /orders</span>
+            <div>
+              <p className="kicker">Persistence</p>
+              <h2 id="orders-heading">Recent orders</h2>
+            </div>
+            <div className="head-meta">
+              <span className="chip">{orders.length} saved</span>
+              <span className="chip">{money(ordersTotal)} total</span>
+              <code className="endpoint">GET /api/orders/orders</code>
+            </div>
           </div>
           {ordersError ? (
             <p className="notice error" role="alert">
@@ -865,9 +992,28 @@ export default function App() {
         </section>
 
         <footer className="footer">
-          <span className="footer-stack">
-            Catalog (Node) · Inventory (Go) · Orders (Spring Boot) · PostgreSQL
-          </span>
+          <div className="footer-brand">
+            <span className="logo sm" aria-hidden="true">
+              SL
+            </span>
+            <div>
+              <strong>ShopLite</strong>
+              <p className="muted small">Microservices portfolio project · deployed on Kubernetes</p>
+            </div>
+          </div>
+
+          <div className="footer-links">
+            <a href="https://github.com/ahmadullah11" target="_blank" rel="noopener noreferrer">
+              GitHub
+            </a>
+            <a href="https://www.linkedin.com/in/engr-ahmad-ullah/" target="_blank" rel="noopener noreferrer">
+              LinkedIn
+            </a>
+          </div>
+
+          <p className="footer-stack">
+            Catalog (Node.js) · Inventory (Go) · Orders (Spring Boot) · PostgreSQL · Nginx · Minikube
+          </p>
         </footer>
       </div>
 

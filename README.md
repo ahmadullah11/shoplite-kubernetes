@@ -201,6 +201,25 @@ Docker/AWS image compatible. Hardening it would mean switching to an
 unprivileged Nginx image and a high port. Ingress is not used because the
 Minikube `ingress` addon is disabled; the NodePort is the public entry point.
 
+#### Rebuilding an image when `minikube image load` cannot reach Docker
+
+If `minikube image load` fails with `Cannot connect to the Docker daemon`, the stored
+profile metadata is out of sync with the node (it reports Docker while the node runs
+containerd). Save the image, copy the tarball into the node, and import it directly:
+
+```bash
+docker save shoplite-frontend:local -o frontend.tar
+docker cp frontend.tar minikube:/home/docker/frontend.tar
+minikube ssh -- 'sudo ctr -n k8s.io images rm docker.io/library/shoplite-frontend:local'
+minikube ssh -- 'sudo ctr -n k8s.io images import /home/docker/frontend.tar'
+minikube ssh -- 'rm -f /home/docker/frontend.tar'
+kubectl -n shoplite rollout restart deployment/frontend
+```
+
+Use the same steps for `shoplite-catalog:local`, `shoplite-inventory:local` or
+`shoplite-orders:local`. `minikube image ls` can look empty even when the image is
+present; check the node runtime with `minikube ssh -- sudo crictl images`.
+
 ### Clean up
 
 Stop the workloads but keep the database volume and Secret:

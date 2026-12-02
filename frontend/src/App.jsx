@@ -20,20 +20,17 @@ const initials = (name = '') =>
     .map((word) => word[0].toUpperCase())
     .join('') || '?';
 
-// Curated tile gradients. A hash of the id would produce acid colours, so each
-// product simply cycles through a palette that works in both themes.
-const GRADIENTS = [
-  ['#6366f1', '#8b5cf6'],
-  ['#0ea5e9', '#22d3ee'],
-  ['#f43f5e', '#fb7185'],
-  ['#f59e0b', '#fbbf24'],
-  ['#10b981', '#34d399'],
-  ['#8b5cf6', '#d946ef'],
-];
+// Product artwork lives in `frontend/public/products` and ships inside the image,
+// so the shop works offline. Unknown products fall back to a neutral tile.
+const PRODUCT_IMAGES = {
+  keyboard: '/products/keyboard.svg',
+  mouse: '/products/mouse.svg',
+  monitor: '/products/monitor.svg',
+};
 
-const gradientFor = (id) => {
-  const [from, to] = GRADIENTS[Number(id) % GRADIENTS.length];
-  return { '--g1': from, '--g2': to };
+const imageFor = (product) => {
+  const key = String(product?.name ?? '').trim().toLowerCase();
+  return PRODUCT_IMAGES[key] ?? null;
 };
 
 /* ------------------------------------------------------------------ theme */
@@ -321,12 +318,19 @@ function ProductCard({ product, onAdd, busy }) {
   const stock = Number.isFinite(product.stock) ? product.stock : null;
   const soldOut = stock === 0;
   const inputId = `qty-${product.id}`;
+  const image = imageFor(product);
 
   return (
-    <article className={`card${soldOut ? ' sold-out' : ''}`} style={gradientFor(product.id)}>
-      <div className="thumb" aria-hidden="true">
-        <span>{initials(product.name)}</span>
-        <small>#{product.id}</small>
+    <article className={`card${soldOut ? ' sold-out' : ''}`}>
+      <div className={`thumb${image ? ' has-image' : ''}`}>
+        {image ? (
+          <img src={image} alt={product.name} width="800" height="600" loading="lazy" />
+        ) : (
+          <>
+            <span>{initials(product.name)}</span>
+            <small>#{product.id}</small>
+          </>
+        )}
       </div>
 
       <div className="card-body">
@@ -455,10 +459,11 @@ function CartPanel({
             {cart.map((item) => {
               const stock = stockById.get(item.productId);
               const capped = Number.isFinite(stock) && item.quantity > stock;
+              const image = imageFor(item);
               return (
-                <li key={item.productId} className="cart-line" style={gradientFor(item.productId)}>
-                  <span className="line-thumb" aria-hidden="true">
-                    {initials(item.name)}
+                <li key={item.productId} className="cart-line">
+                  <span className={`line-thumb${image ? ' has-image' : ''}`} aria-hidden="true">
+                    {image ? <img src={image} alt="" loading="lazy" /> : initials(item.name)}
                   </span>
 
                   <div className="cart-line-main">
